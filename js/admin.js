@@ -58,10 +58,10 @@ window.PlamoApp = window.PlamoApp || {};
       .join("");
   }
 
-  window.createEvent = async () => {
+  window.handleCreateEvent = async () => {
     const store = getStore();
     const name = document.getElementById("newEventName").value.trim();
-    if (!name) return;
+    if (!name) return alert("イベント名を入力してください");
     const item = { id: crypto.randomUUID(), name, description: "", is_active: true };
     if (sb) await sb.from("events").insert(item);
     else { store.events.unshift(item); saveLocal(); }
@@ -141,7 +141,7 @@ window.PlamoApp = window.PlamoApp || {};
         const comp = store.competitions.find((c) => c.id === e.competition_id);
         return `
           <div class="work-card-print">
-            <canvas id="card_qr_${i}"></canvas>
+            <img id="card_qr_${i}" width="96" height="96" style="width:96px;height:96px;flex-shrink:0;background:#fff;" alt="QR" />
             <div class="write-space">
               <div class="sub">${esc(comp?.name || "")} / コード: ${esc(e.entry_code)}</div>
               <div class="sub">作品名</div>
@@ -154,7 +154,14 @@ window.PlamoApp = window.PlamoApp || {};
       .join("");
     store.entries.forEach((e, i) => {
       const url = `${baseUrl}?entry=${encodeURIComponent(e.entry_code)}`;
-      QRCode.toCanvas(document.getElementById(`card_qr_${i}`), url, { width: 96, margin: 1 });
+      const imgEl = document.getElementById(`card_qr_${i}`);
+      if (window.QRCode && typeof window.QRCode.toDataURL === "function") {
+        window.QRCode.toDataURL(url, { width: 96, margin: 1 }, (err, dataUrl) => {
+          if (!err && dataUrl) imgEl.src = dataUrl;
+        });
+      } else {
+        imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=96x96&data=${encodeURIComponent(url)}`;
+      }
     });
   }
 
