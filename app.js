@@ -1,6 +1,7 @@
 (() => {
   const cfg = window.PLAMO_CONFIG || {};
   const LOCAL_KEY = "plamo_compe_vote_store_v1";
+  const PENDING_SYNC_KEY = "plamo_pending_votes_v1";
   const VOTER_COOKIE = "plamo_voter_id";
   const ADMIN_SESSION_KEY = "plamo_admin_authed";
 
@@ -10,6 +11,44 @@
   let store = { events: [], competitions: [], entries: [], votes: [] };
   let selectedEntryIds = new Set();
   let qrScanner = null;
+
+  function loadPendingVotes() {
+    try { return JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || "[]"); } catch (_) { return []; }
+  }
+  function savePendingVotes(list) {
+    localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(list));
+  }
+  function enqueuePendingVote(compId, entryIds) {
+    const list = loadPendingVotes().filter((p) => p.compId !== compId);
+    list.push({ voterId, compId, entryIds, ts: Date.now() });
+    savePendingVotes(list);
+  }
+  async function flushPendingVotes() {
+    if (!navigator.onLine || !sb) return 0;
+    const list = loadPendingVotes();
+    if (list.length === 0) return 0;
+    const remaining = [];
+    let synced = 0;
+    for (const item of list) {
+      try {
+        await sb.from("votes").delete().eq("competition_id", item.compId).eq("voter_id", item.voterId);
+        const { error } = await sb.from("votes").insert(
+          item.entryIds.map((entry_id) => ({
+            competition_id: item.compId,
+            entry_id,
+            voter_id: item.voterId,
+            source: "offline_auto_sync",
+          }))
+        );
+        if (error) throw error;
+        synced++;
+      } catch (_) {
+        remaining.push(item);
+      }
+    }
+    savePendingVotes(remaining);
+    return synced;
+  }
 
   // --- Voter ID (Cookie + localStorage) ---
   function getOrCreateVoterId() {
@@ -256,6 +295,7 @@
   };
 
   function showOfflineQr(compId, entryIds) {
+    enqueuePendingVote(compId, entryIds);
     const box = document.getElementById("offlineQrBox");
     box.classList.remove("hidden");
     const payload = JSON.stringify({ v: 1, voterId, compId, entryIds, ts: Date.now() });
@@ -488,10 +528,21 @@
     return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   }
 
-  window.addEventListener("online", () => updateConnBadge());
+  window.addEventListener("online", async () => {
+    updateConnBadge();
+    const synced = await flushPendingVotes();
+    if (synced > 0) {
+      await syncData();
+      renderVoter();
+      const resBanner = document.getElementById("voterResultBanner");
+      resBanner.textContent = `✅ 通信回復により未送信の投票（${synced}件）を自動同期しました！`;
+      resBanner.classList.remove("hidden");
+    }
+  });
   window.addEventListener("offline", () => updateConnBadge());
 
   (async () => {
+    await flushPendingVotes();
     await syncData();
     const params = new URLSearchParams(location.search);
     const entryCode = params.get("entry");
