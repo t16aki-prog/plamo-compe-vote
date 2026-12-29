@@ -79,7 +79,7 @@ create policy "Public insert votes" on public.votes for insert with check (true)
 create policy "Public update votes" on public.votes for update using (true);
 create policy "Public delete votes" on public.votes for delete using (true);
 
--- 管理者操作用ポリシー（本番運用時は Edge Function または Auth への移行推奨）
-create policy "Admin write events" on public.events for all using (true) with check (true);
-create policy "Admin write competitions" on public.competitions for all using (true) with check (true);
-create policy "Admin write entries" on public.entries for all using (true) with check (true);
+-- 管理者操作用ポリシー（Supabase Auth でログイン済みの管理者のみ許可）
+create policy "Admin write events" on public.events for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+create policy "Admin write competitions" on public.competitions for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+create policy "Admin write entries" on public.entries for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
