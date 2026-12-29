@@ -4,6 +4,7 @@ window.PlamoApp = window.PlamoApp || {};
 (() => {
   const { sb, voterId, getStore, saveLocal, enqueuePendingVote, syncData, esc } = window.PlamoApp.storage;
   const selectedEntryIds = new Set();
+  let lockedEntryId = null;
 
   function renderVoter() {
     const store = getStore();
@@ -67,7 +68,14 @@ window.PlamoApp = window.PlamoApp || {};
       dupBanner.classList.remove("hidden");
     }
 
-    const entries = store.entries.filter((e) => e.competition_id === compId);
+    const entries = lockedEntryId
+      ? store.entries.filter((e) => e.id === lockedEntryId)
+      : store.entries.filter((e) => e.competition_id === compId);
+    const selectorCard = document.getElementById("voterEventSelect")?.closest(".card");
+    if (selectorCard) selectorCard.classList.toggle("hidden", Boolean(lockedEntryId));
+    const submitBtn = document.getElementById("submitVoteBtn");
+    if (submitBtn) submitBtn.textContent = lockedEntryId ? "🗳 この作品に投票する" : "🗳 投票を送信する";
+    if (lockedEntryId) selectedEntryIds.add(lockedEntryId);
     const grid = document.getElementById("voterEntriesGrid");
     grid.innerHTML = entries
       .map((e) => {
@@ -163,5 +171,6 @@ window.PlamoApp = window.PlamoApp || {};
   window.PlamoApp.voter = {
     renderVoter,
     selectedEntryIds,
+    setLockedEntryId: (id) => { lockedEntryId = id; },
   };
 })();

@@ -41,6 +41,7 @@
       const store = storage.getStore();
       const target = store.entries.find((e) => e.entry_code === entryCode);
       if (target) {
+        voter.setLockedEntryId(target.id);
         voter.selectedEntryIds.add(target.id);
         targetComp = store.competitions.find((c) => c.id === target.competition_id) || null;
       }
