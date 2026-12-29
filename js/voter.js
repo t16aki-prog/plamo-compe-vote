@@ -154,10 +154,10 @@ window.PlamoApp = window.PlamoApp || {};
         });
         saveLocal();
       }
-      const resBanner = document.getElementById("voterResultBanner");
-      resBanner.textContent = allowOverwrite ? "✅ 投票内容を上書き更新しました！" : "✅ 投票を受け付けました！";
-      resBanner.classList.remove("hidden");
       onVoterCompChange();
+      const resBanner = document.getElementById("voterResultBanner");
+      resBanner.textContent = allowOverwrite ? "✅ 投票内容を上書き更新しました！（投票しました）" : "✅ 投票しました！";
+      resBanner.classList.remove("hidden");
     } catch (_) {
       showOfflineQr(compId, entryIds);
     }
