@@ -33,6 +33,7 @@ create table if not exists public.entries (
   entry_code text not null unique,
   title text not null,
   author_name text not null,
+  creator_comment text default '',
   thumbnail_data text default '', -- 超軽量サムネイル（DataURL等）
   created_at timestamptz not null default now()
 );
@@ -43,6 +44,7 @@ create table if not exists public.votes (
   competition_id uuid not null references public.competitions(id) on delete cascade,
   entry_id uuid not null references public.entries(id) on delete cascade,
   voter_id text not null,
+  support_comment text default '',
   source text not null default 'online', -- 'online' | 'offline_qr'
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

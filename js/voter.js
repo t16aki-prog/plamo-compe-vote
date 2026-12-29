@@ -86,6 +86,7 @@ window.PlamoApp = window.PlamoApp || {};
             <div>
               <div style="font-weight:700;">${esc(e.title)}</div>
               <div style="font-size:0.8rem; color:var(--muted);">作者: ${esc(e.author_name)} / コード: ${esc(e.entry_code)}</div>
+              ${e.creator_comment ? `<div style="font-size:0.78rem; color:#cbd5e1; margin-top:4px;">💬 ${esc(e.creator_comment)}</div>` : ""}
             </div>
           </div>
         `;
@@ -128,6 +129,7 @@ window.PlamoApp = window.PlamoApp || {};
     const isOverwrite = Boolean(allowOverwrite || prevVotes.length > 0);
 
     const entryIds = Array.from(selectedEntryIds);
+    const support_comment = document.getElementById("voterSupportComment")?.value.trim() || "";
     if (!navigator.onLine) {
       showOfflineQr(compId, entryIds);
       return;
@@ -140,6 +142,7 @@ window.PlamoApp = window.PlamoApp || {};
           competition_id: compId,
           entry_id,
           voter_id: voterId,
+          support_comment,
           source: "online",
         }));
         const { error } = await sb.from("votes").insert(rows);
@@ -153,12 +156,14 @@ window.PlamoApp = window.PlamoApp || {};
             competition_id: compId,
             entry_id,
             voter_id: voterId,
+            support_comment,
             source: "online",
             created_at: new Date().toISOString(),
           });
         });
         saveLocal();
       }
+      if (document.getElementById("voterSupportComment")) document.getElementById("voterSupportComment").value = "";
       onVoterCompChange();
       const resBanner = document.getElementById("voterResultBanner");
       resBanner.textContent = isOverwrite ? "✅ 投票内容を上書き更新しました！（投票しました）" : "✅ 投票しました！";

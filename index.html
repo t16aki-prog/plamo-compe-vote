@@ -215,6 +215,9 @@
           <h2 style="margin:0;">エントリー作品一覧</h2>
           <button id="submitVoteBtn" class="primary" onclick="submitVote(false)">🗳 投票を送信する</button>
         </div>
+        <div style="margin-bottom:10px;">
+          <input id="voterSupportComment" placeholder="💬 応援コメント（任意・投票と一緒に送信）" />
+        </div>
         <div id="voterEntriesGrid" class="grid"></div>
       </div>
     </section>
@@ -284,6 +287,7 @@
               <select id="adminCompSelect" onchange="renderAdmin()" style="max-width:240px;"></select>
               <input id="newEntryTitle" placeholder="作品名" style="flex:1; min-width:160px;" />
               <input id="newEntryAuthor" placeholder="作者名" style="max-width:160px;" />
+              <input id="newEntryComment" placeholder="製作者コメント（任意）" style="flex:1; min-width:200px;" />
               <input id="newEntryThumb" type="file" accept="image/*" style="max-width:220px;" />
               <button class="primary" onclick="createEntry()">＋ 作品登録</button>
             </div>
