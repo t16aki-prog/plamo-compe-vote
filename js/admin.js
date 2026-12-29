@@ -69,6 +69,7 @@ window.PlamoApp = window.PlamoApp || {};
                   <button class="sm ok" onclick="setEventStatus('${e.id}', 'active')">▶ 開始</button>
                   <button class="sm warn" onclick="setEventStatus('${e.id}', 'paused')">⏸ 停止</button>
                   <button class="sm danger" onclick="setEventStatus('${e.id}', 'ended')">⏹ 終了</button>
+                  <button class="sm danger" onclick="deleteEvent('${e.id}')">🗑 削除</button>
                   <button class="sm primary" onclick="selectEventForSetup('${e.id}')">⚙ このイベントの設定を行う</button>
                 </div>
               </div>`;
@@ -108,6 +109,23 @@ window.PlamoApp = window.PlamoApp || {};
     else {
       const ev = store.events.find((e) => e.id === eventId);
       if (ev) { ev.status = status; ev.is_active = is_active; }
+      saveLocal();
+    }
+    await syncData();
+    renderAdmin();
+  };
+
+  window.deleteEvent = async (eventId) => {
+    if (!confirm("このイベントと紐づく部門・作品・投票をすべて削除しますか？")) return;
+    const store = getStore();
+    if (sb) await sb.from("events").delete().eq("id", eventId);
+    else {
+      const compIds = new Set(store.competitions.filter((c) => c.event_id === eventId).map((c) => c.id));
+      const entryIds = new Set(store.entries.filter((e) => compIds.has(e.competition_id)).map((e) => e.id));
+      store.events = store.events.filter((e) => e.id !== eventId);
+      store.competitions = store.competitions.filter((c) => c.event_id !== eventId);
+      store.entries = store.entries.filter((e) => !compIds.has(e.competition_id));
+      store.votes = store.votes.filter((v) => !compIds.has(v.competition_id) && !entryIds.has(v.entry_id));
       saveLocal();
     }
     await syncData();
