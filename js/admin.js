@@ -6,24 +6,39 @@ window.PlamoApp = window.PlamoApp || {};
   const ADMIN_SESSION_KEY = "plamo_admin_authed";
   let qrScanner = null;
 
-  window.loginAdmin = () => {
-    const pw = document.getElementById("adminPasswordInput").value;
-    if (pw === (cfg.ADMIN_PASSWORD || "pachi-admin")) {
-      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-      renderAdmin();
+  window.loginAdmin = async () => {
+    const email = document.getElementById("adminEmailInput")?.value.trim() || "";
+    const password = document.getElementById("adminPasswordInput").value;
+    if (sb) {
+      if (!email || !password) return alert("メールアドレスとパスワードを入力してください");
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert("ログインに失敗しました: " + error.message);
+      await renderAdmin();
     } else {
-      alert("パスワードが違います");
+      if (password === "demo-admin") {
+        sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+        await renderAdmin();
+      } else {
+        alert("ローカルデモモードのパスワードは demo-admin です");
+      }
     }
   };
 
-  window.logoutAdmin = () => {
+  window.logoutAdmin = async () => {
+    if (sb) await sb.auth.signOut();
     sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    renderAdmin();
+    await renderAdmin();
   };
 
-  function renderAdmin() {
+  async function renderAdmin() {
     const store = getStore();
-    const authed = sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+    let authed = false;
+    if (sb) {
+      const { data } = await sb.auth.getSession();
+      authed = Boolean(data?.session);
+    } else {
+      authed = sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+    }
     document.getElementById("adminLoginCard").classList.toggle("hidden", authed);
     document.getElementById("adminPanel").classList.toggle("hidden", !authed);
     if (!authed) return;
