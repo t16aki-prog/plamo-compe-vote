@@ -6,12 +6,13 @@ window.PlamoApp = window.PlamoApp || {};
   const ADMIN_SESSION_KEY = "plamo_admin_authed";
   let qrScanner = null;
 
+  const ADMIN_EMAIL = "admin@plamo-compe.local";
+
   window.loginAdmin = async () => {
-    const email = document.getElementById("adminEmailInput")?.value.trim() || "";
     const password = document.getElementById("adminPasswordInput").value;
     if (sb) {
-      if (!email || !password) return alert("メールアドレスとパスワードを入力してください");
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (!password) return alert("パスワードを入力してください");
+      const { error } = await sb.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
       if (error) return alert("ログインに失敗しました: " + error.message);
       await renderAdmin();
     } else {
