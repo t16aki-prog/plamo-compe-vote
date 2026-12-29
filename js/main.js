@@ -10,7 +10,7 @@
   };
 
   window.switchAdminTab = (tab) => {
-    ["manage", "cards", "scanner", "tally"].forEach((t) => {
+    ["events", "competitions", "entries", "cards", "scanner", "tally"].forEach((t) => {
       document.getElementById(`admin-tab-${t}`).classList.toggle("hidden", t !== tab);
     });
     if (tab === "cards") admin.renderPrintCards();
