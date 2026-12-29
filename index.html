@@ -238,15 +238,17 @@
             </div>
           </div>
           <div class="row" style="margin-top:8px;">
-            <button class="sm" onclick="switchAdminTab('manage')">📋 イベント・部門・作品管理</button>
-            <button class="sm" onclick="switchAdminTab('cards')">🖨 QR作品カード印刷</button>
+            <button class="sm" onclick="switchAdminTab('events')">📅 イベント作成</button>
+            <button class="sm" onclick="switchAdminTab('competitions')">🏆 部門作成</button>
+            <button class="sm" onclick="switchAdminTab('entries')">🤖 作品登録</button>
+            <button class="sm" onclick="switchAdminTab('cards')">🖨 QRカード印刷</button>
             <button class="sm" onclick="switchAdminTab('scanner')">📷 オフラインQR読取</button>
             <button class="sm" onclick="switchAdminTab('tally')">📊 リアルタイム集計</button>
           </div>
         </div>
 
-        <!-- 管理タブ -->
-        <div id="admin-tab-manage" class="no-print">
+        <!-- イベント作成タブ -->
+        <div id="admin-tab-events" class="no-print">
           <div class="card">
             <h2>1. イベント作成</h2>
             <div class="row">
@@ -254,7 +256,10 @@
               <button class="primary" onclick="handleCreateEvent()">＋ イベント作成</button>
             </div>
           </div>
+        </div>
 
+        <!-- 部門作成タブ -->
+        <div id="admin-tab-competitions" class="hidden no-print">
           <div class="card">
             <h2>2. コンペ（部門）作成・投票上限設定</h2>
             <div class="row">
@@ -265,7 +270,10 @@
             </div>
             <div id="adminCompList" style="margin-top:10px;"></div>
           </div>
+        </div>
 
+        <!-- 作品登録タブ -->
+        <div id="admin-tab-entries" class="hidden no-print">
           <div class="card">
             <h2>3. 作品登録（超軽量サムネイル＋作品コード自動発行）</h2>
             <div class="row">
