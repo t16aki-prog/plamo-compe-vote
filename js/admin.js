@@ -28,6 +28,17 @@ window.PlamoApp = window.PlamoApp || {};
     document.getElementById("adminPanel").classList.toggle("hidden", !authed);
     if (!authed) return;
 
+    let warnEl = document.getElementById("demoModeAdminWarn");
+    if (!sb && !warnEl) {
+      warnEl = document.createElement("div");
+      warnEl.id = "demoModeAdminWarn";
+      warnEl.className = "alert warn no-print";
+      warnEl.textContent = "⚠️ 現在はローカルデモモードです（config.js に Supabase を設定するまで、他端末の投票は集計されません）。";
+      document.getElementById("adminPanel").prepend(warnEl);
+    } else if (sb && warnEl) {
+      warnEl.remove();
+    }
+
     const evSel = document.getElementById("adminEventSelect");
     const prevEv = evSel.value;
     evSel.innerHTML = store.events.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
