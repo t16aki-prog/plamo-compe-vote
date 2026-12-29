@@ -100,6 +100,25 @@ window.PlamoApp = window.PlamoApp || {};
         </div>`
       )
       .join("");
+
+    const entryList = document.getElementById("adminEntryList");
+    if (entryList) {
+      const selectedCompId = compSel.value;
+      const entries = selectedCompId ? store.entries.filter((e) => e.competition_id === selectedCompId) : store.entries;
+      entryList.innerHTML = entries.length === 0
+        ? `<div style="font-size:0.84rem;color:var(--muted);">この部門にはまだ作品が登録されていません。</div>`
+        : entries.map((e) => `
+            <div class="row" style="justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+              <div>
+                <strong>${esc(e.title)}</strong>（${esc(e.author_name)}）<span class="badge">${esc(e.entry_code)}</span>
+                ${e.creator_comment ? `<div style="font-size:0.78rem; color:var(--muted);">💬 ${esc(e.creator_comment)}</div>` : ""}
+              </div>
+              <div class="row">
+                <button class="sm" onclick="editEntry('${e.id}')">✏️ 編集</button>
+                <button class="sm danger" onclick="deleteEntry('${e.id}')">🗑 削除</button>
+              </div>
+            </div>`).join("");
+    }
   }
 
   window.setEventStatus = async (eventId, status) => {
@@ -230,6 +249,36 @@ window.PlamoApp = window.PlamoApp || {};
     document.getElementById("newEntryAuthor").value = "";
     if (document.getElementById("newEntryComment")) document.getElementById("newEntryComment").value = "";
     document.getElementById("newEntryThumb").value = "";
+    await syncData();
+    renderAdmin();
+  };
+
+  window.editEntry = async (entryId) => {
+    const store = getStore();
+    const e = store.entries.find((x) => x.id === entryId);
+    if (!e) return;
+    const title = prompt("作品名を編集", e.title);
+    if (title === null) return;
+    const author_name = prompt("作者名を編集", e.author_name);
+    if (author_name === null) return;
+    const creator_comment = prompt("製作者コメントを編集", e.creator_comment || "");
+    if (creator_comment === null) return;
+    const updated = { title: title.trim() || e.title, author_name: author_name.trim() || e.author_name, creator_comment: creator_comment.trim() };
+    if (sb) await sb.from("entries").update(updated).eq("id", entryId);
+    else { Object.assign(e, updated); saveLocal(); }
+    await syncData();
+    renderAdmin();
+  };
+
+  window.deleteEntry = async (entryId) => {
+    if (!confirm("この作品と紐づく投票を削除しますか？")) return;
+    const store = getStore();
+    if (sb) await sb.from("entries").delete().eq("id", entryId);
+    else {
+      store.entries = store.entries.filter((e) => e.id !== entryId);
+      store.votes = store.votes.filter((v) => v.entry_id !== entryId);
+      saveLocal();
+    }
     await syncData();
     renderAdmin();
   };
