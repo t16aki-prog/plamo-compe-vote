@@ -128,9 +128,23 @@ window.PlamoApp = window.PlamoApp || {};
 
     const voterId = getVoterId();
     const prevVotes = store.votes.filter((v) => v.competition_id === compId && v.voter_id === voterId);
-    const isOverwrite = Boolean(allowOverwrite || prevVotes.length > 0);
+    const comp = store.competitions.find((c) => c.id === compId);
+    const maxVotes = comp ? comp.max_votes_per_user : 1;
+    let isOverwrite = Boolean(allowOverwrite || prevVotes.length > 0);
 
-    const entryIds = Array.from(selectedEntryIds);
+    let entryIds = Array.from(selectedEntryIds);
+    if (lockedEntryId && maxVotes >= 2 && prevVotes.length > 0) {
+      const prevIds = prevVotes.map((v) => v.entry_id);
+      if (prevIds.includes(lockedEntryId)) {
+        entryIds = prevIds;
+      } else if (prevIds.length < maxVotes) {
+        entryIds = [...prevIds, lockedEntryId];
+        isOverwrite = false;
+      } else {
+        if (!confirm(`この部門は最大 ${maxVotes} 票までです。最初の1票をこの作品に入れ替えますか？`)) return;
+        entryIds = [...prevIds.slice(1), lockedEntryId];
+      }
+    }
     const support_comment = document.getElementById("voterSupportComment")?.value.trim() || "";
     if (!navigator.onLine) {
       showOfflineQr(compId, entryIds);
