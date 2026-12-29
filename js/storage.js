@@ -23,7 +23,14 @@ window.PlamoApp = window.PlamoApp || {};
     return id;
   }
 
-  const voterId = getOrCreateVoterId();
+  let voterId = getOrCreateVoterId();
+
+  function resetVoterId() {
+    voterId = "v_" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "_" + Math.random().toString(36).slice(2, 8));
+    localStorage.setItem(VOTER_COOKIE, voterId);
+    document.cookie = `${VOTER_COOKIE}=${encodeURIComponent(voterId)}; path=/; max-age=31536000; SameSite=Lax`;
+    return voterId;
+  }
 
   function loadLocal() {
     try {
@@ -128,6 +135,8 @@ window.PlamoApp = window.PlamoApp || {};
     cfg,
     sb,
     voterId,
+    getVoterId: () => voterId,
+    resetVoterId,
     getStore: () => store,
     saveLocal,
     enqueuePendingVote,

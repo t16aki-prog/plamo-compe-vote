@@ -2,9 +2,10 @@
 window.PlamoApp = window.PlamoApp || {};
 
 (() => {
-  const { sb, voterId, getStore, saveLocal, enqueuePendingVote, syncData, esc } = window.PlamoApp.storage;
+  const { sb, getVoterId, resetVoterId, getStore, saveLocal, enqueuePendingVote, syncData, esc } = window.PlamoApp.storage;
   const selectedEntryIds = new Set();
   let lockedEntryId = null;
+  const proxyMode = new URLSearchParams(location.search).get("proxy") === "1";
 
   function renderVoter() {
     const store = getStore();
@@ -125,6 +126,7 @@ window.PlamoApp = window.PlamoApp || {};
     if (!compId) return alert("部門を選択してください");
     if (selectedEntryIds.size === 0) return alert("投票する作品を選択してください");
 
+    const voterId = getVoterId();
     const prevVotes = store.votes.filter((v) => v.competition_id === compId && v.voter_id === voterId);
     const isOverwrite = Boolean(allowOverwrite || prevVotes.length > 0);
 
@@ -164,9 +166,15 @@ window.PlamoApp = window.PlamoApp || {};
         saveLocal();
       }
       if (document.getElementById("voterSupportComment")) document.getElementById("voterSupportComment").value = "";
+      if (proxyMode) {
+        resetVoterId();
+        selectedEntryIds.clear();
+      }
       onVoterCompChange();
       const resBanner = document.getElementById("voterResultBanner");
-      resBanner.textContent = isOverwrite ? "✅ 投票内容を上書き更新しました！（投票しました）" : "✅ 投票しました！";
+      resBanner.textContent = proxyMode
+        ? "✅ 代理投票を受け付けました！（次の人のためにIDをリセットしました）"
+        : (isOverwrite ? "✅ 投票内容を上書き更新しました！（投票しました）" : "✅ 投票しました！");
       resBanner.classList.remove("hidden");
     } catch (_) {
       showOfflineQr(compId, entryIds);
