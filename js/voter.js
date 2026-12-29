@@ -24,6 +24,9 @@ window.PlamoApp = window.PlamoApp || {};
   window.onVoterEventChange = () => {
     const store = getStore();
     const evId = document.getElementById("voterEventSelect").value;
+    const ev = store.events.find((e) => e.id === evId);
+    const banner = document.getElementById("currentEventBanner");
+    if (banner) banner.textContent = ev ? `📌 イベント: ${ev.name}` : "📌 イベント未選択";
     const comps = store.competitions.filter((c) => c.event_id === evId && c.is_open !== false);
     const compSel = document.getElementById("voterCompSelect");
     const prevComp = compSel.value;

@@ -173,6 +173,7 @@
     <div class="row">
       <h1>🤖 模型同好会（ぱち組）コンペ投票</h1>
       <span id="connBadge" class="badge">接続確認中...</span>
+      <span id="currentEventBanner" class="badge">📌 イベント未選択</span>
     </div>
     <div class="row">
       <button class="sm" onclick="showView('voter')">🗳 投票画面</button>
@@ -253,8 +254,11 @@
             <h2>1. イベント作成</h2>
             <div class="row">
               <input id="newEventName" placeholder="イベント名（例: 2026冬 ぱち組展示会）" style="flex:1; min-width:220px;" />
+              <input id="newEventStart" type="date" title="開始日" style="width:150px;" />
+              <input id="newEventEnd" type="date" title="終了日" style="width:150px;" />
               <button class="primary" onclick="handleCreateEvent()">＋ イベント作成</button>
             </div>
+            <div id="adminEventList" style="margin-top:14px;"></div>
           </div>
         </div>
 
