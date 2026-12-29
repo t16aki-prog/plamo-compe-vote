@@ -32,14 +32,34 @@
   window.addEventListener("offline", () => storage.updateConnBadge());
 
   (async () => {
-    await storage.flushPendingVotes();
+    const synced = await storage.flushPendingVotes();
     await storage.syncData();
     const params = new URLSearchParams(location.search);
     const entryCode = params.get("entry");
+    let targetComp = null;
     if (entryCode) {
-      const target = storage.getStore().entries.find((e) => e.entry_code === entryCode);
-      if (target) voter.selectedEntryIds.add(target.id);
+      const store = storage.getStore();
+      const target = store.entries.find((e) => e.entry_code === entryCode);
+      if (target) {
+        voter.selectedEntryIds.add(target.id);
+        targetComp = store.competitions.find((c) => c.id === target.competition_id) || null;
+      }
     }
     voter.renderVoter();
+    if (targetComp) {
+      const evSel = document.getElementById("voterEventSelect");
+      const compSel = document.getElementById("voterCompSelect");
+      if (evSel && compSel) {
+        evSel.value = targetComp.event_id;
+        window.onVoterEventChange();
+        compSel.value = targetComp.id;
+        window.onVoterCompChange();
+      }
+    }
+    if (synced > 0) {
+      const resBanner = document.getElementById("voterResultBanner");
+      resBanner.textContent = `✅ 起動時に未送信の投票（${synced}件）を自動同期しました！`;
+      resBanner.classList.remove("hidden");
+    }
   })();
 })();
