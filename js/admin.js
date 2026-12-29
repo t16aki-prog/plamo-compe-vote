@@ -218,15 +218,17 @@ window.PlamoApp = window.PlamoApp || {};
     const competition_id = document.getElementById("adminCompSelect").value;
     const title = document.getElementById("newEntryTitle").value.trim();
     const author_name = document.getElementById("newEntryAuthor").value.trim();
+    const creator_comment = document.getElementById("newEntryComment")?.value.trim() || "";
     const file = document.getElementById("newEntryThumb").files[0];
     if (!competition_id || !title || !author_name) return alert("部門・作品名・作者名を入力してください");
     const entry_code = "P" + Math.random().toString(36).slice(2, 7).toUpperCase();
     const thumbnail_data = await compressThumbnail(file);
-    const item = { id: crypto.randomUUID(), competition_id, entry_code, title, author_name, thumbnail_data };
+    const item = { id: crypto.randomUUID(), competition_id, entry_code, title, author_name, creator_comment, thumbnail_data };
     if (sb) await sb.from("entries").insert(item);
     else { store.entries.push(item); saveLocal(); }
     document.getElementById("newEntryTitle").value = "";
     document.getElementById("newEntryAuthor").value = "";
+    if (document.getElementById("newEntryComment")) document.getElementById("newEntryComment").value = "";
     document.getElementById("newEntryThumb").value = "";
     await syncData();
     renderAdmin();
@@ -323,15 +325,23 @@ window.PlamoApp = window.PlamoApp || {};
       .map((c) => {
         const entries = store.entries.filter((e) => e.competition_id === c.id);
         const rows = entries
-          .map((e) => ({
-            entry: e,
-            count: store.votes.filter((v) => v.competition_id === c.id && v.entry_id === e.id).length,
-          }))
+          .map((e) => {
+            const entryVotes = store.votes.filter((v) => v.competition_id === c.id && v.entry_id === e.id);
+            const comments = entryVotes.map((v) => v.support_comment).filter(Boolean);
+            return { entry: e, count: entryVotes.length, comments };
+          })
           .sort((a, b) => b.count - a.count);
         return `
           <div style="margin-bottom:14px;">
             <strong>${esc(c.name)}</strong>
-            ${rows.map((r, i) => `<div class="row" style="justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border);"><span>${i + 1}位: ${esc(r.entry.title)}（${esc(r.entry.author_name)}）</span><strong>${r.count} 票</strong></div>`).join("")}
+            ${rows.map((r, i) => `
+              <div style="padding:6px 0; border-bottom:1px solid var(--border);">
+                <div class="row" style="justify-content:space-between;">
+                  <span>${i + 1}位: ${esc(r.entry.title)}（${esc(r.entry.author_name)}）</span>
+                  <strong>${r.count} 票</strong>
+                </div>
+                ${r.comments.length > 0 ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">💬 ${r.comments.map((cm) => esc(cm)).join(" / ")}</div>` : ""}
+              </div>`).join("")}
           </div>`;
       })
       .join("");
