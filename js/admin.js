@@ -44,6 +44,37 @@ window.PlamoApp = window.PlamoApp || {};
     evSel.innerHTML = store.events.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
     if (store.events.some((e) => e.id === prevEv)) evSel.value = prevEv;
 
+    const statusLabel = { draft: "準備中", active: "開催中", paused: "停止中", ended: "終了" };
+    const curEv = store.events.find((e) => e.id === evSel.value) || store.events[0];
+    const banner = document.getElementById("currentEventBanner");
+    if (banner) {
+      banner.textContent = curEv ? `📌 選択中: ${curEv.name}（${statusLabel[curEv.status || "active"] || "開催中"}）` : "📌 イベント未選択";
+    }
+
+    const evList = document.getElementById("adminEventList");
+    if (evList) {
+      evList.innerHTML = store.events.length === 0
+        ? `<div style="font-size:0.84rem;color:var(--muted);">まだイベントがありません。上のフォームから作成してください。</div>`
+        : store.events.map((e) => {
+            const st = e.status || (e.is_active === false ? "ended" : "active");
+            const period = (e.start_date || e.end_date) ? `${e.start_date || "未定"} 〜 ${e.end_date || "未定"}` : "期間未設定";
+            return `
+              <div class="row" style="justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+                <div>
+                  <strong>${esc(e.name)}</strong>
+                  <span class="badge">${statusLabel[st] || st}</span>
+                  <div style="font-size:0.78rem; color:var(--muted);">期間: ${esc(period)}</div>
+                </div>
+                <div class="row">
+                  <button class="sm ok" onclick="setEventStatus('${e.id}', 'active')">▶ 開始</button>
+                  <button class="sm warn" onclick="setEventStatus('${e.id}', 'paused')">⏸ 停止</button>
+                  <button class="sm danger" onclick="setEventStatus('${e.id}', 'ended')">⏹ 終了</button>
+                  <button class="sm primary" onclick="selectEventForSetup('${e.id}')">⚙ このイベントの設定を行う</button>
+                </div>
+              </div>`;
+          }).join("");
+    }
+
     const compSel = document.getElementById("adminCompSelect");
     const prevComp = compSel.value;
     compSel.innerHTML = store.competitions
@@ -70,14 +101,38 @@ window.PlamoApp = window.PlamoApp || {};
       .join("");
   }
 
+  window.setEventStatus = async (eventId, status) => {
+    const store = getStore();
+    const is_active = status === "active";
+    if (sb) await sb.from("events").update({ status, is_active }).eq("id", eventId);
+    else {
+      const ev = store.events.find((e) => e.id === eventId);
+      if (ev) { ev.status = status; ev.is_active = is_active; }
+      saveLocal();
+    }
+    await syncData();
+    renderAdmin();
+  };
+
+  window.selectEventForSetup = (eventId) => {
+    const evSel = document.getElementById("adminEventSelect");
+    if (evSel) evSel.value = eventId;
+    renderAdmin();
+    window.switchAdminTab("competitions");
+  };
+
   window.handleCreateEvent = async () => {
     const store = getStore();
     const name = document.getElementById("newEventName").value.trim();
+    const start_date = document.getElementById("newEventStart")?.value || null;
+    const end_date = document.getElementById("newEventEnd")?.value || null;
     if (!name) return alert("イベント名を入力してください");
-    const item = { id: crypto.randomUUID(), name, description: "", is_active: true };
+    const item = { id: crypto.randomUUID(), name, description: "", start_date, end_date, status: "active", is_active: true };
     if (sb) await sb.from("events").insert(item);
     else { store.events.unshift(item); saveLocal(); }
     document.getElementById("newEventName").value = "";
+    if (document.getElementById("newEventStart")) document.getElementById("newEventStart").value = "";
+    if (document.getElementById("newEventEnd")) document.getElementById("newEventEnd").value = "";
     await syncData();
     renderAdmin();
   };
