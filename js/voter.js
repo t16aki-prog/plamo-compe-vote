@@ -117,10 +117,7 @@ window.PlamoApp = window.PlamoApp || {};
     if (selectedEntryIds.size === 0) return alert("投票する作品を選択してください");
 
     const prevVotes = store.votes.filter((v) => v.competition_id === compId && v.voter_id === voterId);
-    if (prevVotes.length > 0 && !allowOverwrite) {
-      onVoterCompChange();
-      return alert("すでに投票済みです。上書きする場合は黄色い案内バナーの「投票を上書き更新する」を押してください。");
-    }
+    const isOverwrite = Boolean(allowOverwrite || prevVotes.length > 0);
 
     const entryIds = Array.from(selectedEntryIds);
     if (!navigator.onLine) {
@@ -156,7 +153,7 @@ window.PlamoApp = window.PlamoApp || {};
       }
       onVoterCompChange();
       const resBanner = document.getElementById("voterResultBanner");
-      resBanner.textContent = allowOverwrite ? "✅ 投票内容を上書き更新しました！（投票しました）" : "✅ 投票しました！";
+      resBanner.textContent = isOverwrite ? "✅ 投票内容を上書き更新しました！（投票しました）" : "✅ 投票しました！";
       resBanner.classList.remove("hidden");
     } catch (_) {
       showOfflineQr(compId, entryIds);
