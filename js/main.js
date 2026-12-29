@@ -35,6 +35,9 @@
     const synced = await storage.flushPendingVotes();
     await storage.syncData();
     const params = new URLSearchParams(location.search);
+    if (params.get("admin") === "1") {
+      document.getElementById("adminNavBtn")?.classList.remove("hidden");
+    }
     const entryCode = params.get("entry");
     let targetComp = null;
     if (entryCode) {

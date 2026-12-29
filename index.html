@@ -177,7 +177,7 @@
     </div>
     <div class="row">
       <button class="sm" onclick="showView('voter')">🗳 投票画面</button>
-      <button class="sm" onclick="showView('admin')">🛠 管理者画面</button>
+      <button id="adminNavBtn" class="sm hidden" onclick="showView('admin')">🛠 管理者画面</button>
     </div>
   </header>
 
@@ -291,6 +291,7 @@
               <input id="newEntryThumb" type="file" accept="image/*" style="max-width:220px;" />
               <button class="primary" onclick="createEntry()">＋ 作品登録</button>
             </div>
+            <div id="adminEntryList" style="margin-top:14px;"></div>
           </div>
         </div>
 
