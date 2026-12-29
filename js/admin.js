@@ -52,6 +52,7 @@ window.PlamoApp = window.PlamoApp || {};
           <div class="row">
             <button class="sm" onclick="updateCompLimit('${c.id}', ${c.max_votes_per_user + 1})">上限+1</button>
             <button class="sm" onclick="updateCompLimit('${c.id}', Math.max(1, ${c.max_votes_per_user - 1}))">上限-1</button>
+            <button class="sm danger" onclick="deleteCompetition('${c.id}')">削除</button>
           </div>
         </div>`
       )
@@ -90,6 +91,21 @@ window.PlamoApp = window.PlamoApp || {};
     else {
       const c = store.competitions.find((x) => x.id === compId);
       if (c) c.max_votes_per_user = newLimit;
+      saveLocal();
+    }
+    await syncData();
+    renderAdmin();
+  };
+
+  window.deleteCompetition = async (compId) => {
+    if (!confirm("この部門と紐づく作品・投票を削除しますか？")) return;
+    const store = getStore();
+    if (sb) await sb.from("competitions").delete().eq("id", compId);
+    else {
+      store.competitions = store.competitions.filter((c) => c.id !== compId);
+      const removedIds = new Set(store.entries.filter((e) => e.competition_id === compId).map((e) => e.id));
+      store.entries = store.entries.filter((e) => e.competition_id !== compId);
+      store.votes = store.votes.filter((v) => v.competition_id !== compId && !removedIds.has(v.entry_id));
       saveLocal();
     }
     await syncData();
@@ -165,10 +181,14 @@ window.PlamoApp = window.PlamoApp || {};
     });
   }
 
+  let scannerCooldown = false;
   window.startQrScanner = () => {
     if (!window.Html5Qrcode) return alert("QRスキャナーライブラリが読み込めません");
     qrScanner = new Html5Qrcode("qrReader");
     qrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, (text) => {
+      if (scannerCooldown) return;
+      scannerCooldown = true;
+      setTimeout(() => { scannerCooldown = false; }, 2500);
       window.processOfflineQrPayload(text);
     });
   };
