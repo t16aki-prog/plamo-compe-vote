@@ -72,8 +72,11 @@ window.PlamoApp = window.PlamoApp || {};
     const entries = lockedEntryId
       ? store.entries.filter((e) => e.id === lockedEntryId)
       : store.entries.filter((e) => e.competition_id === compId);
+    const activeEvents = store.events.filter((e) => e.is_active !== false);
+    const openComps = store.competitions.filter((c) => c.event_id === comp.event_id && c.is_open !== false);
+    const hideSelector = Boolean(lockedEntryId) || (activeEvents.length <= 1 && openComps.length <= 1);
     const selectorCard = document.getElementById("voterEventSelect")?.closest(".card");
-    if (selectorCard) selectorCard.classList.toggle("hidden", Boolean(lockedEntryId));
+    if (selectorCard) selectorCard.classList.toggle("hidden", hideSelector);
     const submitBtn = document.getElementById("submitVoteBtn");
     if (submitBtn) submitBtn.textContent = lockedEntryId ? "🗳 この作品に投票する" : "🗳 投票を送信する";
     if (lockedEntryId) selectedEntryIds.add(lockedEntryId);

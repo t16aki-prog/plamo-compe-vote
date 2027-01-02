@@ -130,6 +130,7 @@ window.PlamoApp = window.PlamoApp || {};
                 ${e.creator_comment ? `<div style="font-size:0.78rem; color:var(--muted);">💬 ${esc(e.creator_comment)}</div>` : ""}
               </div>
               <div class="row">
+                <button class="sm" onclick="updateEntryPhoto('${e.id}')">📷 写真変更</button>
                 <button class="sm" onclick="editEntry('${e.id}')">✏️ 編集</button>
                 <button class="sm danger" onclick="deleteEntry('${e.id}')">🗑 削除</button>
               </div>
@@ -267,6 +268,31 @@ window.PlamoApp = window.PlamoApp || {};
     document.getElementById("newEntryThumb").value = "";
     await syncData();
     renderAdmin();
+  };
+
+  window.updateEntryPhoto = (entryId) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const thumbnail_data = await compressThumbnail(file);
+      const store = getStore();
+      const e = store.entries.find((x) => x.id === entryId);
+      if (!e) return;
+      if (sb) {
+        const { error } = await sb.from("entries").update({ thumbnail_data }).eq("id", entryId);
+        if (error) return alert("写真の更新に失敗しました: " + error.message);
+      } else {
+        e.thumbnail_data = thumbnail_data;
+        saveLocal();
+      }
+      await syncData();
+      renderAdmin();
+      alert("写真を更新しました");
+    };
+    input.click();
   };
 
   window.editEntry = async (entryId) => {
